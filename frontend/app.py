@@ -330,16 +330,6 @@ elif page == "📊 Dashboard":
 
     st.divider()
 
-    st.markdown("### ℹ️ Platform Information")
-    st.write("""
-    This data platform demonstrates:
-    - **Stream Processing**: Real-time price change notifications via Kafka
-    - **Batch Processing**: Periodic analytics and data cleanup
-    - **Data Storage**: PostgreSQL for structured data, Redis for caching
-    - **API Layer**: FastAPI for RESTful endpoints
-    - **Visualization**: Streamlit dashboard for user interaction
-    """)
-
     try:
         response = requests.get(f"{API_URL}/health")
         if response.status_code == 200:

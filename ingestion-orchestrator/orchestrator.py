@@ -29,7 +29,6 @@ METADATA_SERVICE_URL = 'http://metadata-service:8001'
 
 
 class IngestionOrchestrator:
-    """Orchestrates multi-source data ingestion"""
 
     def __init__(self):
         self.kafka_producer = None
@@ -38,8 +37,6 @@ class IngestionOrchestrator:
         self._initialize_connections()
 
     def _initialize_connections(self):
-        """Initialize all connections"""
-        # Wait for services
         time.sleep(15)
 
         # Kafka
@@ -63,7 +60,6 @@ class IngestionOrchestrator:
         print("✓ Database connected")
 
     def register_dataset_metadata(self, dataset_name, schema, source, source_type, lake_path, row_count, description):
-        """Register dataset in metadata catalog"""
         try:
             metadata = {
                 'dataset_name': dataset_name,
@@ -95,15 +91,12 @@ class IngestionOrchestrator:
             return False
 
     def ingest_csv_to_lake(self, csv_path, dataset_name, source_name):
-        """Ingest CSV file to data lake"""
         try:
             print(f"\n📥 Ingesting {dataset_name} from {csv_path}...")
 
-            # 1. Read CSV
             df = pd.read_csv(csv_path)
             print(f"  Read {len(df)} rows")
 
-            # 2. Upload RAW to MinIO
             timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
             raw_object = f"{timestamp}/{dataset_name}.csv"
 
@@ -120,7 +113,6 @@ class IngestionOrchestrator:
             lake_path = f"s3://raw/{raw_object}"
             print(f"  ✓ Uploaded to data lake: {lake_path}")
 
-            # 3. Register metadata
             schema = {col: str(df[col].dtype) for col in df.columns}
             self.register_dataset_metadata(
                 dataset_name=dataset_name,
@@ -132,7 +124,6 @@ class IngestionOrchestrator:
                 description=f"Product data from {source_name}"
             )
 
-            # 4. Load into database
             cursor = self.db_conn.cursor()
             for _, row in df.iterrows():
                 cursor.execute("""
@@ -150,7 +141,6 @@ class IngestionOrchestrator:
             cursor.close()
             print(f"  ✓ Loaded into database")
 
-            # 5. Send Kafka event
             event = {
                 'event_type': 'dataset_ingested',
                 'dataset_name': dataset_name,
@@ -169,7 +159,6 @@ class IngestionOrchestrator:
             return False
 
     def ingest_json_to_lake(self, json_path, dataset_name, source_name):
-        """Ingest JSON file to data lake"""
         try:
             print(f"\n📥 Ingesting {dataset_name} from {json_path}...")
 
@@ -311,7 +300,6 @@ class IngestionOrchestrator:
             print(f"Error in price simulation: {e}")
 
     def run(self):
-        """Main orchestration loop"""
         print("🚀 Starting Ingestion Orchestrator...")
 
         # Initial ingestion
