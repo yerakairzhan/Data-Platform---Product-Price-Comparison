@@ -10,7 +10,7 @@ from typing import List, Optional
 from datetime import datetime
 from kafka import KafkaProducer
 
-# Configuration
+
 POSTGRES_CONFIG = {
     'host': os.getenv('POSTGRES_HOST', 'postgres'),
     'port': os.getenv('POSTGRES_PORT', '5433'),
@@ -22,10 +22,10 @@ REDIS_HOST = os.getenv('REDIS_HOST', 'redis')
 REDIS_PORT = int(os.getenv('REDIS_PORT', '6379'))
 KAFKA_BOOTSTRAP_SERVERS = os.getenv('KAFKA_BOOTSTRAP_SERVERS', 'kafka:9092')
 
-# Initialize FastAPI app
+
 app = FastAPI(title="Data Platform API", version="1.0.0")
 
-# CORS middleware
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -35,12 +35,10 @@ app.add_middleware(
 )
 
 
-# Database connection pool
 def get_db_connection():
     return psycopg2.connect(**POSTGRES_CONFIG)
 
 
-# Redis client
 redis_client = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
 
 # Kafka producer
@@ -103,7 +101,6 @@ async def root():
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint"""
     try:
         conn = get_db_connection()
         conn.close()
@@ -115,7 +112,6 @@ async def health_check():
 
 @app.post("/search")
 async def search_products(request: SearchRequest):
-    """Search for products by name"""
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
@@ -246,12 +242,10 @@ async def get_recommendations(session_id: str):
 
 @app.post("/watchlist")
 async def add_to_watchlist(item: WatchlistItem):
-    """Add product to watchlist"""
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
 
-        # Get product info
         cursor.execute(
             "SELECT price FROM products WHERE id = %s",
             (item.product_id,)
@@ -263,7 +257,6 @@ async def add_to_watchlist(item: WatchlistItem):
 
         price = float(result[0])
 
-        # Add to watchlist
         cursor.execute(
             """
             INSERT INTO watchlist (session_id, product_id, marked_price, current_price)
@@ -285,7 +278,6 @@ async def add_to_watchlist(item: WatchlistItem):
 
 @app.get("/watchlist/{session_id}")
 async def get_watchlist(session_id: str):
-    """Get user's watchlist"""
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
@@ -325,7 +317,6 @@ async def get_watchlist(session_id: str):
 
 @app.post("/shopping-list")
 async def add_to_shopping_list(item: ShoppingListItem):
-    """Add product to shopping list"""
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
@@ -350,7 +341,6 @@ async def add_to_shopping_list(item: ShoppingListItem):
 
 @app.get("/shopping-list/{session_id}")
 async def get_shopping_list(session_id: str):
-    """Get user's shopping list"""
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
@@ -395,7 +385,6 @@ async def get_shopping_list(session_id: str):
 
 @app.put("/shopping-list/purchase")
 async def update_purchase_status(update: PurchaseUpdate):
-    """Mark item as purchased or not purchased"""
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
@@ -421,7 +410,6 @@ async def update_purchase_status(update: PurchaseUpdate):
 
 @app.get("/notifications/{session_id}")
 async def get_notifications(session_id: str):
-    """Get price change notifications"""
     try:
         notifications = []
         notification_keys = redis_client.lrange(f"notifications:{session_id}", 0, -1)
@@ -429,7 +417,6 @@ async def get_notifications(session_id: str):
         for notif_json in notification_keys:
             notifications.append(json.loads(notif_json))
 
-        # Clear notifications after reading
         redis_client.delete(f"notifications:{session_id}")
 
         return {"notifications": notifications}
@@ -440,7 +427,6 @@ async def get_notifications(session_id: str):
 
 @app.delete("/watchlist/{session_id}/{watchlist_id}")
 async def remove_from_watchlist(session_id: str, watchlist_id: int):
-    """Remove item from watchlist"""
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
@@ -462,7 +448,6 @@ async def remove_from_watchlist(session_id: str, watchlist_id: int):
 
 @app.delete("/shopping-list/{session_id}/{item_id}")
 async def remove_from_shopping_list(session_id: str, item_id: int):
-    """Remove item from shopping list"""
     try:
         conn = get_db_connection()
         cursor = conn.cursor()

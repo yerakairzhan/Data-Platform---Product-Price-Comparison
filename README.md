@@ -33,45 +33,9 @@ This platform demonstrates a complete data engineering stack with:
 
 ## 🚀 Quick Start
 
-### Prerequisites
-
-- Docker Desktop for Mac M1
-- At least 8GB RAM available for Docker
-- 10GB free disk space
-
 ### Installation
 
-1. **Clone or create the project structure:**
-
-```bash
-mkdir data-platform && cd data-platform
-```
-
-2. **Create all directories:**
-
-```bash
-mkdir -p data kafka-producer stream-processor batch-processor api frontend
-```
-
-3. **Copy all the provided files to their respective directories**
-
-4. **Start the platform:**
-
-```bash
-docker-compose up -d
-```
-
-5. **Check service health:**
-
-```bash
-docker-compose ps
-```
-
-6. **View logs:**
-
-```bash
-docker-compose logs -f
-```
+1. **Clone the project:**
 
 ### Access Points
 
@@ -187,39 +151,6 @@ docker-compose up -d
 - User interaction
 - Port: 8501
 
-## 🧪 Testing the Platform
-
-### Test Search Functionality
-
-1. Open http://localhost:8501
-2. Search for "iPhone" or "MacBook"
-3. View results from multiple stores
-4. Check price comparisons
-
-### Test Watchlist
-
-1. Search for a product
-2. Click "Watch" button
-3. Go to Watchlist page
-4. Wait for price changes (30 seconds simulation interval)
-5. Check for notifications
-
-### Test Shopping List
-
-1. Search for products
-2. Add items to shopping list
-3. View total price
-4. Mark items as purchased
-5. Check updated total
-
-### Test Recommendations
-
-1. Search for multiple products
-2. Go back to search page
-3. View "You Might Also Like" section
-4. See products from similar categories
-
-## 📈 Monitoring
 
 ### View Logs
 
@@ -233,30 +164,11 @@ docker-compose logs -f stream-processor
 docker-compose logs -f batch-processor
 ```
 
-### Check Service Health
-
-```bash
-# API health check
-curl http://localhost:8000/health
-
-# PostgreSQL
-docker-compose exec postgres pg_isready
-
-# Redis
-docker-compose exec redis redis-cli ping
-```
-
 ### Database Access
 
 ```bash
 # Connect to PostgreSQL
 docker-compose exec postgres psql -U dataplatform -d products_db
-
-# View products
-SELECT * FROM products LIMIT 10;
-
-# View price history
-SELECT * FROM price_history ORDER BY changed_at DESC LIMIT 10;
 ```
 
 ## 🔧 Maintenance
@@ -267,18 +179,6 @@ SELECT * FROM price_history ORDER BY changed_at DESC LIMIT 10;
 # Edit data/products.csv
 # Then restart services
 docker-compose restart kafka-producer batch-processor
-```
-
-### Backup Database
-
-```bash
-docker-compose exec postgres pg_dump -U dataplatform products_db > backup.sql
-```
-
-### Restore Database
-
-```bash
-cat backup.sql | docker-compose exec -T postgres psql -U dataplatform -d products_db
 ```
 
 ### Clean Everything
@@ -300,55 +200,9 @@ docker stats
 # Increase memory in Docker Desktop settings
 # Recommended: 6-8GB RAM
 ```
-
-### Kafka Connection Issues
-
-```bash
-# Check Kafka logs
-docker-compose logs kafka
-
-# Restart Kafka
-docker-compose restart zookeeper kafka
-```
-
-### Database Connection Issues
-
-```bash
-# Check PostgreSQL logs
-docker-compose logs postgres
-
-# Verify credentials in .env file
-```
-
-### Frontend Can't Connect to API
-
-```bash
-# Check API is running
-curl http://localhost:8000/health
-
-# Check frontend logs
-docker-compose logs frontend
-```
-
-## 📚 API Documentation
-
-Access interactive API docs at: http://localhost:8000/docs
-
-### Main Endpoints
-
-- `POST /search` - Search products
-- `GET /recommendations/{session_id}` - Get recommendations
-- `POST /watchlist` - Add to watchlist
-- `GET /watchlist/{session_id}` - Get watchlist
-- `POST /shopping-list` - Add to shopping list
-- `GET /shopping-list/{session_id}` - Get shopping list
-- `PUT /shopping-list/purchase` - Update purchase status
-- `GET /notifications/{session_id}` - Get price notifications
-
 ## 🎯 Project Highlights
 
-### DevOps Practices
-
+## 🎯 Project Highlights
 ✅ Containerization with Docker
 ✅ Service orchestration with docker-compose
 ✅ Health checks and restart policies
@@ -356,9 +210,6 @@ Access interactive API docs at: http://localhost:8000/docs
 ✅ Network isolation
 ✅ Environment-based configuration
 ✅ Logging and monitoring
-
-### Data Engineering
-
 ✅ Stream processing (Kafka)
 ✅ Batch processing (scheduled jobs)
 ✅ Data storage (PostgreSQL)
@@ -366,9 +217,6 @@ Access interactive API docs at: http://localhost:8000/docs
 ✅ ETL pipeline (CSV to database)
 ✅ Real-time analytics
 ✅ Data export capabilities
-
-### Software Engineering
-
 ✅ RESTful API design
 ✅ Session management
 ✅ Error handling
@@ -376,31 +224,3 @@ Access interactive API docs at: http://localhost:8000/docs
 ✅ Database indexing
 ✅ Connection pooling
 ✅ API documentation
-
-## 🔄 Future Enhancements
-
-- Add authentication and user accounts
-- Implement GraphQL API
-- Add Elasticsearch for better search
-- Grafana dashboards for monitoring
-- CI/CD pipeline with GitHub Actions
-- Kubernetes deployment
-- Machine learning for price predictions
-- Email notifications for price drops
-- Mobile app with React Native
-
-## 📝 License
-
-This project is for educational purposes.
-
-## 👥 Contributing
-
-This is a learning project. Feel free to fork and modify for your needs!
-
-## 📧 Support
-
-For issues or questions, check the troubleshooting section or review service logs.
-
----
-
-**Built with ❤️ for DevOps & Data Engineering Learning**

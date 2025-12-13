@@ -5,7 +5,7 @@ import psycopg2
 import pandas as pd
 from datetime import datetime, timedelta
 
-# Configuration
+
 POSTGRES_CONFIG = {
     'host': os.getenv('POSTGRES_HOST', 'postgres'),
     'port': os.getenv('POSTGRES_PORT', '5433'),
@@ -17,7 +17,6 @@ BATCH_INTERVAL = int(os.getenv('BATCH_INTERVAL', '300'))  # Default 5 minutes
 
 
 def wait_for_postgres():
-    """Wait for PostgreSQL to be ready"""
     max_retries = 30
     retry_count = 0
 
@@ -36,7 +35,6 @@ def wait_for_postgres():
 
 
 def generate_analytics_report(conn):
-    """Generate analytics reports from accumulated data"""
     try:
         cursor = conn.cursor()
 
@@ -126,7 +124,6 @@ def generate_analytics_report(conn):
 
 
 def cleanup_old_data(conn):
-    """Clean up old session data and price history"""
     try:
         cursor = conn.cursor()
 
@@ -165,7 +162,6 @@ def cleanup_old_data(conn):
 
 
 def export_data_to_csv(conn):
-    """Export analytics data to CSV files"""
     try:
         # Export products to CSV
         query = "SELECT * FROM products"

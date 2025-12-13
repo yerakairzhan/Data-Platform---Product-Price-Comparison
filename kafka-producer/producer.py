@@ -7,7 +7,6 @@ import psycopg2
 from kafka import KafkaProducer
 from datetime import datetime
 
-# Configuration
 KAFKA_BOOTSTRAP_SERVERS = os.getenv('KAFKA_BOOTSTRAP_SERVERS', 'kafka:9092')
 POSTGRES_CONFIG = {
     'host': os.getenv('POSTGRES_HOST', 'postgres'),
@@ -19,7 +18,6 @@ POSTGRES_CONFIG = {
 
 
 def wait_for_kafka():
-    """Wait for Kafka to be ready"""
     max_retries = 30
     retry_count = 0
 
@@ -41,7 +39,6 @@ def wait_for_kafka():
 
 
 def wait_for_postgres():
-    """Wait for PostgreSQL to be ready"""
     max_retries = 30
     retry_count = 0
 
@@ -60,12 +57,10 @@ def wait_for_postgres():
 
 
 def load_initial_data():
-    """Load initial product data from CSV into PostgreSQL"""
     try:
         conn = psycopg2.connect(**POSTGRES_CONFIG)
         cursor = conn.cursor()
 
-        # Check if data already exists
         cursor.execute("SELECT COUNT(*) FROM products")
         count = cursor.fetchone()[0]
 
@@ -101,13 +96,11 @@ def load_initial_data():
 
 
 def simulate_price_changes(producer):
-    """Simulate price changes and send to Kafka"""
     try:
         conn = psycopg2.connect(**POSTGRES_CONFIG)
         cursor = conn.cursor()
 
         while True:
-            # Get random products to update prices
             cursor.execute(
                 """
                 SELECT id, product_name, store, price, category
@@ -121,11 +114,10 @@ def simulate_price_changes(producer):
             for product in products:
                 product_id, product_name, store, old_price, category = product
 
-                # Simulate price change (±10%)
+                #    price change (±10%
                 price_change = random.uniform(-0.10, 0.10)
                 new_price = round(float(old_price) * (1 + price_change), 2)
 
-                # Create event
                 event = {
                     'event_type': 'price_change',
                     'product_id': product_id,
@@ -137,11 +129,9 @@ def simulate_price_changes(producer):
                     'timestamp': datetime.now().isoformat()
                 }
 
-                # Send to Kafka
                 producer.send('product-events', value=event)
                 print(f"📤 Price change event: {product_name} at {store}: ${old_price} → ${new_price}")
 
-                # Update database
                 cursor.execute(
                     "UPDATE products SET price = %s WHERE id = %s",
                     (new_price, product_id)
@@ -158,8 +148,7 @@ def simulate_price_changes(producer):
 
             conn.commit()
 
-            # Wait before next batch of price changes
-            time.sleep(30)  # Update prices every 30 seconds
+            time.sleep(30)
 
     except KeyboardInterrupt:
         print("\nShutting down producer...")

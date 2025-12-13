@@ -5,8 +5,9 @@ import redis
 import psycopg2
 from kafka import KafkaConsumer
 from datetime import datetime
+from minio import Minio
+import io
 
-# Configuration
 KAFKA_BOOTSTRAP_SERVERS = os.getenv('KAFKA_BOOTSTRAP_SERVERS', 'kafka:9092')
 REDIS_HOST = os.getenv('REDIS_HOST', 'redis')
 REDIS_PORT = int(os.getenv('REDIS_PORT', '6379'))
@@ -17,13 +18,17 @@ POSTGRES_CONFIG = {
     'password': os.getenv('POSTGRES_PASSWORD', 'dataplatform123'),
     'database': os.getenv('POSTGRES_DB', 'products_db')
 }
+MINIO_CONFIG = {
+    'endpoint': os.getenv('MINIO_ENDPOINT', 'minio:9000'),
+    'access_key': os.getenv('MINIO_ACCESS_KEY', 'minioadmin'),
+    'secret_key': os.getenv('MINIO_SECRET_KEY', 'minioadmin123'),
+    'secure': os.getenv('MINIO_SECURE', 'false').lower() == 'true'
+}
 
 
 def wait_for_services():
-    """Wait for Kafka and Redis to be ready"""
     max_retries = 30
 
-    # Wait for Kafka
     retry_count = 0
     while retry_count < max_retries:
         try:
@@ -66,9 +71,48 @@ def wait_for_services():
             print(f"Waiting for PostgreSQL... ({retry_count}/{max_retries})")
             time.sleep(2)
 
+    # Wait for MinIO
+    retry_count = 0
+    while retry_count < max_retries:
+        try:
+            minio_client = Minio(
+                MINIO_CONFIG['endpoint'],
+                access_key=MINIO_CONFIG['access_key'],
+                secret_key=MINIO_CONFIG['secret_key'],
+                secure=MINIO_CONFIG['secure']
+            )
+            minio_client.list_buckets()
+            print("✓ MinIO is ready!")
+            break
+        except Exception as e:
+            retry_count += 1
+            print(f"Waiting for MinIO... ({retry_count}/{max_retries})")
+            time.sleep(2)
 
-def process_price_change_event(event, redis_client, db_conn):
-    """Process price change events from Kafka"""
+
+def archive_event_to_lake(event, minio_client):
+    try:
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+        event_type = event.get('event_type', 'unknown')
+        object_name = f"{event_type}/{timestamp}.json"
+
+        event_json = json.dumps(event, indent=2)
+        buffer = io.BytesIO(event_json.encode('utf-8'))
+
+        minio_client.put_object(
+            'events',
+            object_name,
+            buffer,
+            length=buffer.getbuffer().nbytes,
+            content_type='application/json',
+            metadata={'event_type': event_type, 'archived_at': datetime.now().isoformat()}
+        )
+
+    except Exception as e:
+        print(f"⚠️ Failed to archive event: {e}")
+
+
+def process_price_change_event(event, redis_client, db_conn, minio_client):
     try:
         product_id = event['product_id']
         product_name = event['product_name']
@@ -133,6 +177,9 @@ def process_price_change_event(event, redis_client, db_conn):
         db_conn.commit()
         cursor.close()
 
+        # Archive event to data lake
+        archive_event_to_lake(event, minio_client)
+
         print(f"✓ Processed price change: {product_name} at {store}: ${old_price} → ${new_price}")
 
     except Exception as e:
@@ -149,6 +196,12 @@ def main():
     # Initialize connections
     redis_client = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
     db_conn = psycopg2.connect(**POSTGRES_CONFIG)
+    minio_client = Minio(
+        MINIO_CONFIG['endpoint'],
+        access_key=MINIO_CONFIG['access_key'],
+        secret_key=MINIO_CONFIG['secret_key'],
+        secure=MINIO_CONFIG['secure']
+    )
 
     # Create Kafka consumer
     consumer = KafkaConsumer(
@@ -168,7 +221,7 @@ def main():
             event = message.value
 
             if event.get('event_type') == 'price_change':
-                process_price_change_event(event, redis_client, db_conn)
+                process_price_change_event(event, redis_client, db_conn, minio_client)
 
     except KeyboardInterrupt:
         print("\nShutting down stream processor...")

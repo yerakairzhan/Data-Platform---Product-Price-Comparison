@@ -3,7 +3,6 @@
 echo "🛑 Stopping Data Platform..."
 echo ""
 
-# Stop all services
 docker-compose down
 
 echo ""

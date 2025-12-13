@@ -7,24 +7,21 @@ from datetime import datetime
 import uuid
 import os
 
-# Configuration
 API_URL = os.getenv('API_URL', 'http://api:8000')
 
-# Page config
+
 st.set_page_config(
     page_title="Product Price Comparison Platform",
     page_icon="🛒",
     layout="wide"
 )
 
-# Initialize session state
 if 'session_id' not in st.session_state:
     st.session_state.session_id = str(uuid.uuid4())
 
 if 'search_results' not in st.session_state:
     st.session_state.search_results = []
 
-# Sidebar
 with st.sidebar:
     st.title("🛒 Price Comparison")
     st.write(f"**Session ID:** `{st.session_state.session_id[:8]}...`")
@@ -35,11 +32,10 @@ with st.sidebar:
         ["🔍 Search Products", "⭐ Watchlist", "🛍️ Shopping List", "📊 Dashboard"]
     )
 
-# Main content
 st.title("Product Price Comparison Platform")
 st.markdown("### Find the best prices across multiple stores")
 
-# Page: Search Products
+
 if page == "🔍 Search Products":
     col1, col2 = st.columns([3, 1])
 
@@ -70,12 +66,9 @@ if page == "🔍 Search Products":
             except Exception as e:
                 st.error(f"Error: {str(e)}")
 
-    # Display search results
     if st.session_state.search_results:
         st.divider()
         st.subheader("Search Results")
-
-        # Group by product name
         df = pd.DataFrame(st.session_state.search_results)
         product_groups = df.groupby('product_name')
 
@@ -84,14 +77,13 @@ if page == "🔍 Search Products":
                 col1, col2 = st.columns([3, 1])
 
                 with col1:
-                    # Display stores and prices
                     for idx, row in group.iterrows():
                         col_a, col_b, col_c = st.columns([2, 1, 1])
 
                         with col_a:
                             st.write(f"**{row['store']}**")
                         with col_b:
-                            st.write(f"${row['price']:.2f}")
+                            st.write(f"TG{row['price']:.2f}")
                         with col_c:
                             if st.button("Add to List", key=f"add_{row['id']}"):
                                 try:
@@ -116,14 +108,14 @@ if page == "🔍 Search Products":
                         x='store',
                         y='price',
                         title='Price Comparison',
-                        labels={'price': 'Price ($)', 'store': 'Store'}
+                        labels={'price': 'Price (TG)', 'store': 'Store'}
                     )
                     fig.update_layout(height=250)
                     st.plotly_chart(fig, use_container_width=True)
 
                     # Best price
                     best_price_row = group.loc[group['price'].idxmin()]
-                    st.success(f"💰 Best Price: **${best_price_row['price']:.2f}** at {best_price_row['store']}")
+                    st.success(f"💰 Best Price: **TG{best_price_row['price']:.2f}** at {best_price_row['store']}")
 
                     # Watch button
                     if st.button(f"👁️ Watch {product_name}", key=f"watch_{best_price_row['id']}"):
@@ -139,7 +131,6 @@ if page == "🔍 Search Products":
                         except:
                             st.error("Failed to add to watchlist")
 
-        # Recommendations
         st.divider()
         st.subheader("💡 You Might Also Like")
 
@@ -154,7 +145,7 @@ if page == "🔍 Search Products":
                         with cols[idx]:
                             st.write(f"**{rec['product_name'][:20]}...**" if len(
                                 rec['product_name']) > 20 else f"**{rec['product_name']}**")
-                            st.write(f"${rec['price']:.2f}")
+                            st.write(f"TG{rec['price']:.2f}")
                             st.caption(rec['store'])
                 else:
                     st.info("Search more products to get recommendations!")
@@ -181,16 +172,16 @@ elif page == "⭐ Watchlist":
                             st.caption(f"Store: {item['store']}")
 
                         with col2:
-                            st.write(f"Marked: ${item['marked_price']:.2f}")
+                            st.write(f"Marked: TG{item['marked_price']:.2f}")
 
                         with col3:
                             if item['price_changed']:
                                 if item['current_price'] < item['marked_price']:
-                                    st.success(f"Current: ${item['current_price']:.2f} 📉")
+                                    st.success(f"Current: TG{item['current_price']:.2f} 📉")
                                 else:
-                                    st.error(f"Current: ${item['current_price']:.2f} 📈")
+                                    st.error(f"Current: TG{item['current_price']:.2f} 📈")
                             else:
-                                st.write(f"Current: ${item['current_price']:.2f}")
+                                st.write(f"Current: TG{item['current_price']:.2f}")
 
                         with col4:
                             if st.button("Remove", key=f"remove_watch_{item['id']}"):
@@ -217,12 +208,12 @@ elif page == "⭐ Watchlist":
                     if notif['new_price'] < notif['marked_price']:
                         st.success(
                             f"✅ Price drop on **{notif['product_name']}** at {notif['store']}: "
-                            f"${notif['marked_price']:.2f} → ${notif['new_price']:.2f}"
+                            f"TG{notif['marked_price']:.2f} → TG{notif['new_price']:.2f}"
                         )
                     else:
                         st.warning(
                             f"⚠️ Price increase on **{notif['product_name']}** at {notif['store']}: "
-                            f"${notif['marked_price']:.2f} → ${notif['new_price']:.2f}"
+                            f"TG{notif['marked_price']:.2f} → TG{notif['new_price']:.2f}"
                         )
     except:
         pass
@@ -247,7 +238,7 @@ elif page == "🛍️ Shopping List":
                     purchased_count = sum(1 for item in shopping_list if item['purchased'])
                     st.metric("Purchased", purchased_count)
                 with col3:
-                    st.metric("Total Price", f"${total_price:.2f}")
+                    st.metric("Total Price", f"TG{total_price:.2f}")
 
                 st.divider()
 
@@ -264,7 +255,7 @@ elif page == "🛍️ Shopping List":
                             st.caption(f"Store: {item['store']}")
 
                     with col2:
-                        st.write(f"${item['price']:.2f}")
+                        st.write(f"TG{item['price']:.2f}")
 
                     with col3:
                         if item['purchased']:
@@ -349,7 +340,6 @@ elif page == "📊 Dashboard":
     - **Visualization**: Streamlit dashboard for user interaction
     """)
 
-    # Health check
     try:
         response = requests.get(f"{API_URL}/health")
         if response.status_code == 200:
